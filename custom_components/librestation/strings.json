@@ -34,11 +34,27 @@
     "sensor": {
       "assistant": {
         "name": "GPT Live"
+      },
+      "ring_effect": {
+        "name": "LED ring effect"
       }
     },
     "light": {
       "ambient": {
         "name": "Rear light"
+      }
+    },
+    "select": {
+      "ring_music": {
+        "name": "LED ring animation",
+        "state": {
+          "auto": "Auto",
+          "ball": "Ball",
+          "blink": "Blink",
+          "disco": "Disco",
+          "polar": "Polar",
+          "off": "Off"
+        }
       }
     }
   }

@@ -34,11 +34,27 @@
     "sensor": {
       "assistant": {
         "name": "GPT Live"
+      },
+      "ring_effect": {
+        "name": "Эффект LED-кольца"
       }
     },
     "light": {
       "ambient": {
         "name": "Задняя подсветка"
+      }
+    },
+    "select": {
+      "ring_music": {
+        "name": "Анимация LED-кольца",
+        "state": {
+          "auto": "Авто",
+          "ball": "Ball",
+          "blink": "Blink",
+          "disco": "Disco",
+          "polar": "Polar",
+          "off": "Выключено"
+        }
       }
     }
   }

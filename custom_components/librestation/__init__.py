@@ -10,6 +10,7 @@ PLATFORMS = [
     Platform.LIGHT,
     Platform.MEDIA_PLAYER,
     Platform.SWITCH,
+    Platform.SELECT,
     Platform.BINARY_SENSOR,
     Platform.SENSOR,
 ]

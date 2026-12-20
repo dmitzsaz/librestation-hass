@@ -76,6 +76,8 @@ async def test_station(monkeypatch):
         player = "media_player.librestation"
         rear = "light.librestation_rear_light"
         dnd = "switch.librestation_do_not_disturb"
+        ring = "select.librestation_led_ring_animation"
+        effect = "sensor.librestation_led_ring_effect"
         get = hass.states.get
 
         async def command(entity_id, service, **data):
@@ -146,6 +148,107 @@ async def test_station(monkeypatch):
             await command(dnd, "turn_off")
             await eventually(lambda: get(rear).state == "on")
 
+            await eventually(
+                lambda: get(ring).state == "auto" and get(effect).state == "ball"
+            )
+            assert get(ring).attributes["options"] == [
+                "auto",
+                "ball",
+                "blink",
+                "disco",
+                "polar",
+                "off",
+            ]
+            for style in ["off", "polar", "ball", "disco", "blink", "auto"]:
+                await command(ring, "select_option", option=style)
+                await eventually(
+                    lambda style=style: (
+                        get(ring).state == style
+                        and get(effect).state == ("ball" if style == "auto" else style)
+                    )
+                )
+            # Simulate the track metadata and playback state reported by a phone.
+            reader, writer = await asyncio.open_unix_connection(
+                str(root / "mediad.sock")
+            )
+
+            async def report(method, **params):
+                msg = {
+                    "id": 1,
+                    "method": method,
+                    "params": {"player": "test", **params},
+                }
+                writer.write((json.dumps(msg) + "\n").encode())
+                await writer.drain()
+                async with asyncio.timeout(3):
+                    while True:
+                        reply = json.loads(await reader.readline())
+                        if reply.get("id") == 1:
+                            assert "error" not in reply
+                            return
+
+            try:
+                await report(
+                    "player.register", caps=["play", "pause", "next", "previous"]
+                )
+                for track, expected in [
+                    (1, "ball"),
+                    (2, "blink"),
+                    (3, "disco"),
+                    (4, "polar"),
+                    (5, "ball"),
+                    (4, "polar"),
+                ]:
+                    await report(
+                        "player.update",
+                        state="playing",
+                        item={"ref": str(track)},
+                        queue={"index": track},
+                    )
+                    await eventually(
+                        lambda expected=expected: (
+                            get(effect).state == expected
+                            and get(effect).attributes.get("playing")
+                        )
+                    )
+                    assert get(ring).state == "auto"
+                for state in ("paused", "playing"):
+                    await report(
+                        "player.update",
+                        state=state,
+                        item={"ref": "4"},
+                        queue={"index": 4},
+                    )
+                    await eventually(
+                        lambda state=state: (
+                            get(effect).attributes.get("playing")
+                            == (state == "playing")
+                        )
+                    )
+                    assert get(effect).state == "polar"
+                await command(ring, "select_option", option="disco")
+                await eventually(lambda: get(effect).state == "disco")
+                await report(
+                    "player.update",
+                    state="playing",
+                    item={"ref": "5"},
+                    queue={"index": 5},
+                )
+                await report(
+                    "player.update",
+                    state="paused",
+                    item={"ref": "5"},
+                    queue={"index": 5},
+                )
+                await eventually(lambda: not get(effect).attributes.get("playing"))
+                assert get(effect).state == "disco"
+                await command(ring, "select_option", option="auto")
+                await eventually(lambda: get(effect).state == "ball")
+                await report("player.update", state="stopped")
+            finally:
+                writer.close()
+                await writer.wait_closed()
+            await eventually(lambda: get(player).state == "idle")
             # Add a new light after pairing, verify discovery and a targeted service call.
             area = ar.async_get(hass).async_get_or_create("Kitchen")
             registry = er.async_get(hass)
