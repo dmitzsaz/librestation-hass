@@ -6,6 +6,7 @@ import os
 import socket
 import subprocess
 import tempfile
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -60,10 +61,10 @@ async def test_station(monkeypatch):
             processes.append(process)
             return process
 
-        async def rpc(method, params=None):
+        async def rpc(method, params=None, *, service="hassd"):
             p = await asyncio.create_subprocess_exec(
                 binaries / "lsctl",
-                "hassd",
+                service,
                 method,
                 json.dumps(params or {}),
                 stdout=asyncio.subprocess.PIPE,
@@ -78,6 +79,8 @@ async def test_station(monkeypatch):
         dnd = "switch.librestation_do_not_disturb"
         ring = "select.librestation_led_ring_animation"
         effect = "sensor.librestation_led_ring_effect"
+        alarm = "sensor.librestation_next_alarm"
+        ringing = "binary_sensor.librestation_alarm_ringing"
         get = hass.states.get
 
         async def command(entity_id, service, **data):
@@ -147,6 +150,26 @@ async def test_station(monkeypatch):
             assert get(rear).attributes["requested_on"]
             await command(dnd, "turn_off")
             await eventually(lambda: get(rear).state == "on")
+
+            await eventually(lambda: get(alarm).state == "unknown")
+            assert get(alarm).attributes["alarms"] == []
+            wake = await rpc(
+                "alarm.set",
+                {"time": "07:30", "date": "tomorrow", "label": "Wake"},
+                service="maind",
+            )
+            await eventually(lambda: get(alarm).attributes.get("alarms") == [wake])
+            assert datetime.fromisoformat(get(alarm).state).timestamp() * 1000 == wake[
+                "next_at_ms"
+            ]
+            assert get(alarm).attributes["ringing"] == []
+            assert get(ringing).state == "off"
+            await rpc("alarm.set", {"id": wake["id"], "enabled": False}, service="maind")
+            await eventually(lambda: get(alarm).state == "unknown")
+            assert get(alarm).attributes["alarms"][0]["enabled"] is False
+            wake = await rpc(
+                "alarm.set", {"id": wake["id"], "enabled": True}, service="maind"
+            )
 
             await eventually(
                 lambda: get(ring).state == "auto" and get(effect).state == "ball"
@@ -282,10 +305,14 @@ async def test_station(monkeypatch):
             speaker.terminate()
             speaker.wait(timeout=5)
             await eventually(lambda: get(player).state == "unavailable")
+            assert get(alarm).state == "unavailable"
             start("hassd", "--config", config)
             await eventually(
                 lambda: get(player).state == "idle" and get(rear).state == "on"
             )
+            await eventually(lambda: get(alarm).attributes.get("alarms") == [wake])
+            await rpc("alarm.delete", {"id": wake["id"]}, service="maind")
+            await eventually(lambda: get(alarm).attributes.get("alarms") == [])
             assert await hass.config_entries.async_unload(result["result"].entry_id)
         finally:
             for process in processes:

@@ -29,6 +29,9 @@
     "binary_sensor": {
       "mic": {
         "name": "Microphone muted"
+      },
+      "alarm_ringing": {
+        "name": "Alarm ringing"
       }
     },
     "sensor": {
@@ -37,6 +40,9 @@
       },
       "ring_effect": {
         "name": "LED ring effect"
+      },
+      "next_alarm": {
+        "name": "Next alarm"
       }
     },
     "light": {

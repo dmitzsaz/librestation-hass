@@ -29,6 +29,9 @@
     "binary_sensor": {
       "mic": {
         "name": "Микрофон отключён"
+      },
+      "alarm_ringing": {
+        "name": "Будильник звонит"
       }
     },
     "sensor": {
@@ -37,6 +40,9 @@
       },
       "ring_effect": {
         "name": "Эффект LED-кольца"
+      },
+      "next_alarm": {
+        "name": "Ближайший будильник"
       }
     },
     "light": {
