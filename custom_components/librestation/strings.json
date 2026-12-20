@@ -1,0 +1,45 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Librestation",
+        "description": "On the speaker, run `/data/librestation/bin/hassd pair` to get its pairing code. GPT Live can access devices exposed to Assist. If enabled below, it can also access all visible Matter entities independently of Assist. Names and states are sent to the model on request.",
+        "data": {
+          "host": "Speaker IP address or hostname",
+          "port": "Port",
+          "pairing_code": "Pairing code",
+          "include_matter": "Include all visible Matter entities"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to hassd on the speaker",
+      "invalid_auth": "The pairing code does not match this station"
+    },
+    "abort": {
+      "already_configured": "This station is already configured. Connection settings updated."
+    }
+  },
+  "entity": {
+    "switch": {
+      "dnd": {
+        "name": "Do not disturb"
+      }
+    },
+    "binary_sensor": {
+      "mic": {
+        "name": "Microphone muted"
+      }
+    },
+    "sensor": {
+      "assistant": {
+        "name": "GPT Live"
+      }
+    },
+    "light": {
+      "ambient": {
+        "name": "Rear light"
+      }
+    }
+  }
+}

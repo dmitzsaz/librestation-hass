@@ -1,0 +1,45 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Подключить Librestation",
+        "description": "Получите код командой `/data/librestation/bin/hassd pair` на колонке. GPT Live доступны устройства, открытые для Assist. Опция ниже дополнительно открывает все видимые сущности Matter независимо от настроек Assist. Названия и состояния передаются модели по запросу.",
+        "data": {
+          "host": "IP-адрес или имя колонки",
+          "port": "Порт",
+          "pairing_code": "Код сопряжения",
+          "include_matter": "Открыть все видимые сущности Matter"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Не удалось подключиться к hassd на колонке",
+      "invalid_auth": "Код сопряжения не подходит для этой колонки"
+    },
+    "abort": {
+      "already_configured": "Эта колонка уже добавлена. Параметры подключения обновлены."
+    }
+  },
+  "entity": {
+    "switch": {
+      "dnd": {
+        "name": "Не беспокоить"
+      }
+    },
+    "binary_sensor": {
+      "mic": {
+        "name": "Микрофон отключён"
+      }
+    },
+    "sensor": {
+      "assistant": {
+        "name": "GPT Live"
+      }
+    },
+    "light": {
+      "ambient": {
+        "name": "Задняя подсветка"
+      }
+    }
+  }
+}
